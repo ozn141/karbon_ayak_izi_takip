@@ -17,25 +17,30 @@ Karbon ayak izi takip uygulaması; bireysel kullanıcıların günlük ulaşım,
 
 ## 3. ER Diyagramı
 
-> **TODO:** `app.diagrams.net` (draw.io) ile çizdiğiniz diyagramı `docs/er-diyagrami.drawio` ve `docs/er-diyagrami.png` olarak kaydedin.
-
 ![ER Diyagramı](docs/er-diyagrami.png)
 
 ## 4. Normalizasyon Açıklaması (1NF → 2NF → 3NF)
 
-> **TODO:** Tasarladığınız tablolardan en az birinin 1NF, 2NF ve 3NF normalizasyon adımlarını (örneğin ham aktivite/kullanıcı kaydının nasıl ayrıştırıldığını) buraya yazın.
-
-- **1NF (Birinci Normal Form):** *(Doldurulacak)*
-- **2NF (İkinci Normal Form):** *(Doldurulacak)*
-- **3NF (Üçüncü Normal Form):** *(Doldurulacak)*
+- **1NF (Birinci Normal Form):** Bütün sütunlar tek bir değer tutacak şekilde düzenlendi, tekrar eden alanlar ayrı tablolara alındı. Örneğin bir kullanıcının birden fazla rozeti olabileceği için bu bilgi `kullanici_rozetleri` tablosuna taşındı.
+- **2NF (İkinci Normal Form):** Birden fazla sütundan oluşan birincil anahtara sahip `kullanici_rozetleri` tablosunda, sadece tek bir anahtara bağlı alan bırakılmadı; `kazanilma_tarihi` hem kullanıcıya hem rozete bağlı olarak tutuldu.
+- **3NF (Üçüncü Normal Form):** Birbirini dolaylı etkileyen sütunlar ayrıldı. Kategori bilgileri `emisyon_kategorileri` tablosuna, birim ve emisyon katsayısı da `aktivite_turleri` tablosuna alındı. Böylece bir katsayı değiştiğinde eski kayıtları tek tek güncellemek gerekmiyor.
 
 ## 5. Stored Procedure Listesi
 
-> **TODO:** `database/03_procedures.sql` dosyasında yazdığınız en az 10 stored procedure'ü (en az 4 parametreli, 4 parametresiz) aşağıdaki tabloya ekleyin.
-
 | Procedure Adı | Parametreler | Açıklama |
 |---|---|---|
-| `sp_...` | `...` | *(Bir cümlelik açıklama)* |
+| `sp_kullanicilari_listele` | Yok | Kullanıcıları ad sırasına göre listeler. |
+| `sp_kullanici_ekle` | `p_ad_soyad, p_eposta, p_sehir, p_aylik_hedef_kg` | Yeni kullanıcı ekler. |
+| `sp_kullanici_hedef_guncelle` | `p_kullanici_id, p_yeni_hedef_kg` | Kullanıcının aylık hedefini değiştirir. |
+| `sp_aktivite_turleri_listele` | Yok | Aktivite türlerini kategori adlarıyla birlikte getirir. |
+| `sp_aktiviteleri_listele` | `p_kullanici_id` | Seçilen kullanıcının aktivitelerini listeler. |
+| `sp_aktivite_ekle` | `p_kullanici_id, p_aktivite_turu_id, p_miktar, p_tarih, p_aciklama` | Emisyonu hesaplayıp yeni aktivite kaydı ekler. |
+| `sp_aktivite_sil` | `p_kayit_id` | Seçilen aktivite kaydını siler. |
+| `sp_kullanici_ozet_rapor` | Yok | Her kullanıcı için kayıt sayısı, rozet sayısı ve toplam emisyonu gösterir. |
+| `sp_kullanici_rozetleri` | `p_kullanici_id` | Kullanıcının kazandığı rozetleri listeler. |
+| `sp_yuksek_emisyonlu_kullanicilar` | Yok | Toplam emisyonu belirli sınırın üstünde olan kullanıcıları getirir. |
+| `sp_ortalamanin_altindaki_kullanicilar` | Yok | Aylık hedefi ortalamanın altında kalan kullanıcıları listeler. |
+| `sp_kullanici_hedef_ve_log_guncelle` | `p_kullanici_id, p_yeni_hedef_kg, p_yil, p_ay` | Hedef güncelleme ve log ekleme işlemini birlikte yapar; hata olursa geri alır. |
 
 ## 6. Trigger Listesi
 
