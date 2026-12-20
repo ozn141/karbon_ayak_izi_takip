@@ -26,7 +26,6 @@
   <main class="container">
     <div id="alertBox" class="alert hidden" role="alert"></div>
 
-    <!-- KPI Kartları -->
     <section class="kpi-grid" aria-label="Genel Özet">
       <article class="kpi-card">
         <span class="kpi-label">Toplam Kullanıcı</span>
@@ -46,7 +45,6 @@
       </article>
     </section>
 
-    <!-- Üst Grid: Özet Tablo + İşlem Formları -->
     <section class="main-grid">
       <div class="card">
         <div class="card-header">
@@ -63,13 +61,14 @@
                 <th>Şehir</th>
                 <th>Kayıt</th>
                 <th>Toplam Emisyon</th>
+                <th>Bu Ayın Emisyonu</th>
                 <th>Aylık Hedef</th>
                 <th>Durum</th>
                 <th>Rozet</th>
               </tr>
             </thead>
             <tbody id="summaryTableBody">
-              <tr><td colspan="7" class="empty-cell">Veriler yükleniyor...</td></tr>
+              <tr><td colspan="8" class="empty-cell">Veriler yükleniyor...</td></tr>
             </tbody>
           </table>
         </div>
@@ -82,7 +81,6 @@
           <button type="button" class="tab" data-tab="tabGoal" role="tab">Hedef Güncelle</button>
         </div>
 
-        <!-- Sekme 1: Aktivite Ekle -->
         <form id="formActivity" class="tab-panel active" data-panel="tabActivity">
           <p class="muted small"><code>CALL sp_aktivite_ekle(...)</code></p>
           <label>
@@ -113,7 +111,6 @@
           <button type="submit" class="btn btn-primary full-width">Aktiviteyi Kaydet</button>
         </form>
 
-        <!-- Sekme 2: Yeni Kullanıcı -->
         <form id="formUser" class="tab-panel" data-panel="tabUser">
           <p class="muted small"><code>CALL sp_kullanici_ekle(...)</code></p>
           <label>
@@ -137,7 +134,6 @@
           <button type="submit" class="btn btn-primary full-width">Kullanıcı Oluştur</button>
         </form>
 
-        <!-- Sekme 3: Hedef Güncelle -->
         <form id="formGoal" class="tab-panel" data-panel="tabGoal">
           <p class="muted small"><code>CALL sp_kullanici_hedef_guncelle(...)</code></p>
           <label>
@@ -153,7 +149,6 @@
       </div>
     </section>
 
-    <!-- Alt Grid: Seçili Kullanıcının Aktiviteleri ve Rozetleri -->
     <section class="detail-grid">
       <div class="card">
         <div class="card-header">

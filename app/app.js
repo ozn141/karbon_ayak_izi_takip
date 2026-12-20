@@ -150,15 +150,19 @@ function renderSummary() {
   el.kpiBadges.textContent = String(totalBadges);
 
   if (state.summary.length === 0) {
-    el.summaryTableBody.innerHTML = '<tr><td colspan="7" class="empty-cell">Henüz kayıt bulunamadı.</td></tr>';
+    el.summaryTableBody.innerHTML = '<tr><td colspan="8" class="empty-cell">Henüz kayıt bulunamadı.</td></tr>';
     return;
   }
 
   el.summaryTableBody.innerHTML = state.summary
     .map((row) => {
       const emisyon = Number(row.toplam_emisyon_kg || 0);
+      const aylikEmisyon = Number(row.bu_ay_emisyon_kg);
+      const aylikRaporVar = Number.isFinite(aylikEmisyon);
       const hedef = Number(row.aylik_hedef_kg || 0);
-      const withinGoal = emisyon <= hedef;
+      const hedefIcinde = aylikEmisyon <= hedef;
+      const hedefDurumu = hedefIcinde ? 'Hedef İçinde' : 'Hedef Aşıldı';
+      const hedefSinifi = hedefIcinde ? 'status-ok' : 'status-over';
       const isSelected = Number(row.kullanici_id) === Number(state.selectedUserId);
 
       return `
@@ -167,11 +171,10 @@ function renderSummary() {
           <td>${escapeHtml(row.sehir)}</td>
           <td>${Number(row.toplam_kayit || 0)}</td>
           <td>${emisyon.toFixed(2)} kg</td>
+          <td>${aylikRaporVar ? `${aylikEmisyon.toFixed(2)} kg` : '—'}</td>
           <td>${hedef.toFixed(2)} kg</td>
           <td>
-            <span class="status-tag ${withinGoal ? 'status-ok' : 'status-over'}">
-              ${withinGoal ? 'Hedef İçinde' : 'Hedef Aşıldı'}
-            </span>
+            ${aylikRaporVar ? `<span class="status-tag ${hedefSinifi}">${hedefDurumu}</span>` : 'Rapor güncellenmeli'}
           </td>
           <td>🏅 ${Number(row.rozet_sayisi || 0)}</td>
         </tr>

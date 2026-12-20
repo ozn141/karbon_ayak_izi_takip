@@ -79,12 +79,19 @@ BEGIN
     DELETE FROM aktivite_kayitlari WHERE kayit_id = p_kayit_id;
 END //
 
+DROP PROCEDURE IF EXISTS sp_kullanici_ozet_rapor //
+
 CREATE PROCEDURE sp_kullanici_ozet_rapor()
 BEGIN
     SELECT u.kullanici_id, u.ad_soyad, u.sehir, u.aylik_hedef_kg,
            COUNT(a.kayit_id) AS toplam_kayit,
            (SELECT COUNT(*) FROM kullanici_rozetleri kr WHERE kr.kullanici_id = u.kullanici_id) AS rozet_sayisi,
-           COALESCE(SUM(a.hesaplanan_emisyon_kg), 0) AS toplam_emisyon_kg
+           COALESCE(SUM(a.hesaplanan_emisyon_kg), 0) AS toplam_emisyon_kg,
+           COALESCE(SUM(CASE
+               WHEN YEAR(a.tarih) = YEAR(CURRENT_DATE) AND MONTH(a.tarih) = MONTH(CURRENT_DATE)
+               THEN a.hesaplanan_emisyon_kg
+               ELSE 0
+           END), 0) AS bu_ay_emisyon_kg
     FROM kullanicilar u
     LEFT JOIN aktivite_kayitlari a ON u.kullanici_id = a.kullanici_id
     GROUP BY u.kullanici_id, u.ad_soyad, u.sehir, u.aylik_hedef_kg
@@ -101,7 +108,6 @@ BEGIN
     WHERE kr.kullanici_id = p_kullanici_id;
 END //
 
--- Ek 1: HAVING
 CREATE PROCEDURE sp_yuksek_emisyonlu_kullanicilar()
 BEGIN
     SELECT u.ad_soyad, SUM(a.hesaplanan_emisyon_kg) AS toplam_emisyon_kg
@@ -111,7 +117,6 @@ BEGIN
     HAVING SUM(a.hesaplanan_emisyon_kg) >= 30;
 END //
 
--- Ek 2: Alt sorgu
 CREATE PROCEDURE sp_ortalamanin_altindaki_kullanicilar()
 BEGIN
     SELECT kullanici_id, ad_soyad, aylik_hedef_kg
@@ -119,7 +124,6 @@ BEGIN
     WHERE aylik_hedef_kg < (SELECT AVG(aylik_hedef_kg) FROM kullanicilar);
 END //
 
--- Ek 3: Transaction + ROLLBACK
 CREATE PROCEDURE sp_kullanici_hedef_ve_log_guncelle(
     IN p_kullanici_id INT UNSIGNED,
     IN p_yeni_hedef_kg DECIMAL(10,2),
