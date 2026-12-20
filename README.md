@@ -13,7 +13,7 @@ MBP 203 Veri Tabanı Dersi Dönem Sonu Projesi
 
 ## 2. Senaryonun Kısa Tanımı
 
-Karbon ayak izi takip uygulaması; bireysel kullanıcıların günlük ulaşım, enerji tüketimi, beslenme ve alışveriş gibi faaliyetlerini kaydetmelerini, her faaliyet türüne ait emisyon katsayıları üzerinden $\text{CO}_2$ eşdeğeri (kg $\text{CO}_2$e) hesaplamalarını, aylık emisyon hedefleri belirlemelerini ve bu hedefleri tutturduklarında otomatik olarak rozet kazanmalarını sağlayan bir veri tabanı uygulamasıdır.
+Karbon ayak izi takip uygulaması, kullanıcıların günlük ulaşım, enerji tüketimi, beslenme ve alışveriş faaliyetlerini kaydetmelerini, emisyon katsayıları üzerinden karbon ayak izlerini hesaplamalarını, aylık emisyon hedeflerini takip etmelerini ve belirlenen koşulları sağladıklarında rozet kazanmalarını sağlayan bir veri tabanı uygulamasıdır.
 
 ## 3. ER Diyagramı
 
@@ -36,7 +36,7 @@ Karbon ayak izi takip uygulaması; bireysel kullanıcıların günlük ulaşım,
 | `sp_aktiviteleri_listele` | `p_kullanici_id` | Seçilen kullanıcının aktivitelerini listeler. |
 | `sp_aktivite_ekle` | `p_kullanici_id, p_aktivite_turu_id, p_miktar, p_tarih, p_aciklama` | Emisyonu hesaplayıp yeni aktivite kaydı ekler. |
 | `sp_aktivite_sil` | `p_kayit_id` | Seçilen aktivite kaydını siler. |
-| `sp_kullanici_ozet_rapor` | Yok | Her kullanıcı için kayıt sayısı, rozet sayısı ve toplam emisyonu gösterir. |
+| `sp_kullanici_ozet_rapor` | Yok | Her kullanıcı için kayıt sayısını, rozet sayısını, toplam emisyonu ve içinde bulunulan aya ait emisyon miktarını gösterir. |
 | `sp_kullanici_rozetleri` | `p_kullanici_id` | Kullanıcının kazandığı rozetleri listeler. |
 | `sp_yuksek_emisyonlu_kullanicilar` | Yok | Toplam emisyonu belirli sınırın üstünde olan kullanıcıları getirir. |
 | `sp_ortalamanin_altindaki_kullanicilar` | Yok | Aylık hedefi ortalamanın altında kalan kullanıcıları listeler. |
@@ -44,47 +44,97 @@ Karbon ayak izi takip uygulaması; bireysel kullanıcıların günlük ulaşım,
 
 ## 6. Trigger Listesi
 
-> **TODO:** `database/04_triggers.sql` dosyasında yazdığınız en az 6 trigger'ı (`BEFORE`/`AFTER` ve `INSERT`/`UPDATE`/`DELETE` çeşitliliğiyle) aşağıdaki tabloya ekleyin.
-
 | Trigger Adı | Çalıştığı Olay | Açıklama |
 |---|---|---|
-| `trg_...` | `BEFORE/AFTER INSERT/UPDATE/DELETE ON ...` | *(Bir cümlelik açıklama)* |
+| `aktivite_eklemeden_once` | BEFORE INSERT | Aktivite miktarını doğrular ve emisyon değerini otomatik hesaplar. |
+| `aktivite_eklendikten_sonra` | AFTER INSERT | Kullanıcının ilgili aydaki gerçekleşen emisyon toplamını günceller ve aylık emisyonu 100 kg altında olduğunda Düşük Emisyon rozeti kazandırır. |
+| `aktivite_guncellemeden_once` | BEFORE UPDATE | Aktivite miktarını doğrular ve miktar veya tür değiştiğinde emisyonu yeniden hesaplar. |
+| `aktivite_guncellendikten_sonra` | AFTER UPDATE | Aktivite değişikliklerinde ilgili kullanıcıların ve ayların gerçekleşen emisyon toplamlarını günceller. |
+| `kullanici_guncellendikten_sonra` | AFTER UPDATE | Kullanıcının aylık hedefindeki değişiklikleri log tablosuna kaydeder. |
+| `aktivite_silmeden_once` | BEFORE DELETE | Silinecek aktivitenin bilgilerini log tablosuna kaydeder. |
+| `aktivite_silindikten_sonra` | AFTER DELETE | Kullanıcının ilgili aydaki mevcut hedef kaydının gerçekleşen emisyon değerini günceller. |
 
 ## 7. View ve Index Açıklamaları
 
-> **TODO:** `database/05_views_indexes.sql` dosyasında oluşturduğunuz en az 2 VIEW ve en az 2 INDEX'i, **index sütunlarının neden seçildiğini** belirterek açıklayın.
-
 ### View'ler
-- `vw_...`: *(Açıklama)*
+
+- `kullanici_emisyon_ozeti`: Her kullanıcının toplam aktivite sayısını ve toplam emisyon miktarını gösterir.
+- `kategori_emisyon_ozeti`: Her emisyon kategorisinin toplam aktivite sayısını ve toplam emisyon miktarını gösterir.
 
 ### Index'ler
-- `idx_...`: *(Hangi tablo/sütun ve neden seçildiği)*
+
+- `kullanici_tarih_indeksi`: `aktivite_kayitlari` tablosundaki `kullanici_id` ve `tarih` sütunlarında oluşturulmuştur. Kullanıcıya ve tarih aralığına göre yapılan sorguları hızlandırmak amacıyla seçilmiştir.
+- `islem_tipi_tarih_indeksi`: `emisyon_loglari` tablosundaki `islem_tipi` ve `islem_tarihi` sütunlarında oluşturulmuştur. Log kayıtlarının işlem türüne ve tarih aralığına göre filtrelenmesini hızlandırmak amacıyla seçilmiştir.
 
 ## 8. Kurulum Adımları (MAMP)
 
-1. MAMP uygulamasını başlatın (Apache ve MySQL servislerinin çalıştığından emin olun).
-2. phpMyAdmin'i açın ve `database/` klasöründeki SQL dosyalarını **numara sırasıyla** çalıştırın:
-   1. `01_schema.sql`
-   2. `02_data.sql`
-   3. `03_procedures.sql`
-   4. `04_triggers.sql`
-   5. `05_views_indexes.sql`
-   6. `06_users.sql`
-   *(Alternatif olarak tek seferde tam kurulum için `backup.sql` dosyasını içe aktarabilirsiniz.)*
-3. `app/config.php` dosyasındaki veri tabanı bağlantı ayarlarını (port `8889` veya `3306`, kullanıcı adı ve şifre) MAMP ayarlarınıza göre kontrol edin.
-4. `app/` klasörünü MAMP `htdocs/` dizinine kopyalayın (veya MAMP Web Server kök dizinini bu projenin `app/` klasörüne yönlendirin).
-5. Tarayıcıdan `http://localhost:8888/karbon_ayak_izi_takip/` (veya ayarladığınız port) adresine gidin.
+## 8. Kurulum Adımları
+
+### 8.1. Veri Tabanının Kurulumu
+
+1. MySQL 8.0 servisini başlatın. Windows veya macOS üzerinde MAMP, Linux üzerinde yerel MySQL kurulumu kullanılabilir.
+2. phpMyAdmin üzerinden `database/` klasöründeki SQL dosyalarını aşağıdaki sırayla çalıştırın:
+   - `01_schema.sql`
+   - `02_data.sql`
+   - `03_procedures.sql`
+   - `04_triggers.sql`
+   - `05_views_indexes.sql`
+   - `06_users.sql`
+3. `06_users.sql` çalıştırıldığında `karbon_uygulama` kullanıcısı için oluşturulan rastgele parolayı güvenli bir yerde saklayın. Oluşturulan parolayı görmek için bu dosyayı MySQL komut satırı üzerinden de çalıştırabilirsiniz.
+
+Alternatif olarak boş bir MySQL ortamına `backup.sql` dosyasını içe aktarabilir, ardından uygulama kullanıcısını oluşturmak için `06_users.sql` dosyasını çalıştırabilirsiniz.
+
+### 8.2. Linux Üzerinde Arayüzün Çalıştırılması
+
+Proje dizininde terminali açın ve aşağıdaki komutları çalıştırın:
+
+```bash
+read -rsp "Veri tabani parolasi: " KARBON_VERITABANI_PAROLASI
+echo
+export KARBON_VERITABANI_PAROLASI
+export KARBON_VERITABANI_PORTU=3306
+php -S 127.0.0.1:8000 -t app
+```
+
+Tarayıcıdan `http://localhost:8000` adresine gidin.
+
+### 8.3. Windows / MAMP Üzerinde Arayüzün Çalıştırılması
+
+MAMP üzerinden MySQL servisini başlatın. MySQL portunu MAMP ayarlarından kontrol edin.
+
+Proje dizininde PowerShell'i açın:
+
+```powershell
+$parola = Read-Host "Veri tabani parolasi" -AsSecureString
+$env:KARBON_VERITABANI_PAROLASI = [System.Net.NetworkCredential]::new("", $parola).Password
+$env:KARBON_VERITABANI_PORTU = "8889"
+php -S 127.0.0.1:8000 -t app
+```
+
+PHP komutu sistem PATH değişkeninde tanımlı değilse MAMP kurulumundaki `php.exe` dosyasının tam yolunu kullanın.
+
+Tarayıcıdan `http://localhost:8000` adresine gidin.
+
+### 8.4. Bağlantı Ayarları
+
+- Veri tabanı: `karbon_ayak_izi`
+- Kullanıcı: `karbon_uygulama`
+- Parola: `KARBON_VERITABANI_PAROLASI` ortam değişkeni
+- MySQL portu: `KARBON_VERITABANI_PORTU` ortam değişkeni (varsayılan: `3306`)
+
+MySQL portu farklıysa ilgili ortam değişkenini güncelleyin. Parolalar güvenlik amacıyla proje dosyalarına eklenmemiştir.
 
 ## 9. Arayüz Ekran Görüntüleri
 
-> **TODO:** Uygulamayı çalıştırdıktan sonra aldığınız ekran görüntülerini `docs/ekran-goruntuleri/` klasörüne koyup burada gösterin.
+### Ana Panel
 
-<!--
-![Ana Panel](docs/ekran-goruntuleri/ana-panel.png)
-![Aktivite Ekleme](docs/ekran-goruntuleri/aktivite-ekleme.png)
--->
+![Ana Panel](docs/ekran-goruntuleri/ana-panel.jpg)
+
+### Aktivite Ekleme
+
+![Aktivite Ekleme](docs/ekran-goruntuleri/aktivite-ekleme.jpg)
 
 ## 10. Kullanılan Yapay Zekâ Araçları
 
-- **Araç:** Google Antigravity
+- **Araç:** Google Antigravity, ChatGPT
 - **Kullanım Amacı:** Yalnızca ödev kurallarında serbest bırakılan web arayüzü (`app/` klasöründeki HTML, CSS, JavaScript ve yalnızca stored procedure çağıran PHP katmanı) ve README dokümantasyon şablonunun oluşturulması için kullanılmıştır. ER diyagramı, normalizasyon, tablo yapıları, kısıtlamalar, örnek veriler, stored procedure'ler, trigger'lar, view ve index'ler tamamen ekip üyeleri tarafından yazılmıştır.
