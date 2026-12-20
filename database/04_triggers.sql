@@ -54,4 +54,57 @@ BEGIN
     END IF;
 END //
 
+CREATE TRIGGER kullanici_guncellendikten_sonra
+AFTER UPDATE ON kullanicilar
+FOR EACH ROW
+BEGIN
+    IF NOT (OLD.aylik_hedef_kg <=> NEW.aylik_hedef_kg) THEN
+        INSERT INTO emisyon_loglari (kullanici_id, islem_tipi, detay)
+        VALUES (
+            NEW.kullanici_id,
+            'HEDEF_DEGISTI',
+            CONCAT(
+                'Eski hedef: ', COALESCE(OLD.aylik_hedef_kg, 'belirtilmedi'),
+                ', yeni hedef: ', COALESCE(NEW.aylik_hedef_kg, 'belirtilmedi')
+            )
+        );
+    END IF;
+END //
+
+CREATE TRIGGER aktivite_silmeden_once
+BEFORE DELETE ON aktivite_kayitlari
+FOR EACH ROW
+BEGIN
+    INSERT INTO emisyon_loglari (kullanici_id, islem_tipi, detay)
+    VALUES (
+        OLD.kullanici_id,
+        'KAYIT_SILINDI',
+        CONCAT(
+            'Kayıt numarası: ', OLD.kayit_id,
+            ', tür numarası: ', OLD.tur_id,
+            ', tarih: ', OLD.tarih,
+            ', miktar: ', OLD.miktar,
+            ', emisyon: ', COALESCE(OLD.hesaplanan_emisyon_kg, 0), ' kg',
+            ', açıklama: ', COALESCE(OLD.aciklama, '')
+        )
+    );
+END //
+
+CREATE TRIGGER aktivite_silindikten_sonra
+AFTER DELETE ON aktivite_kayitlari
+FOR EACH ROW
+BEGIN
+    UPDATE aylik_hedefler
+    SET gerceklesen_kg = (
+        SELECT COALESCE(SUM(hesaplanan_emisyon_kg), 0)
+        FROM aktivite_kayitlari
+        WHERE kullanici_id = OLD.kullanici_id
+          AND YEAR(tarih) = YEAR(OLD.tarih)
+          AND MONTH(tarih) = MONTH(OLD.tarih)
+    )
+    WHERE kullanici_id = OLD.kullanici_id
+      AND yil = YEAR(OLD.tarih)
+      AND ay = MONTH(OLD.tarih);
+END //
+
 DELIMITER ;
