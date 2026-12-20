@@ -269,7 +269,6 @@ tbody tr.selected {
   color: #9b2222;
 }
 
-/* Sekmeler */
 .tabs {
   display: flex;
   gap: 6px;
@@ -393,7 +392,6 @@ select:focus {
   width: 100%;
 }
 
-/* Rozet Kartları */
 .badges-list {
   display: flex;
   flex-direction: column;
@@ -434,7 +432,6 @@ select:focus {
   display: inline-block;
 }
 
-/* Toast */
 .toast {
   position: fixed;
   right: 20px;
