@@ -52,8 +52,8 @@ function showToast(message, isError = false) {
 
 function showConnectionAlert(message) {
   el.alertBox.innerHTML =
-    `<strong>Veri tabanı bağlantısı veya procedure çağrısı başarısız:</strong> ${escapeHtml(message)}<br>` +
-    `MAMP MySQL servisinin açık olduğundan, <code>database/01_schema.sql</code> – <code>04_triggers.sql</code> dosyalarının çalıştırıldığından ve <code>app/config.php</code> ayarlarının doğru olduğundan emin olun.`;
+    `<strong>Veri tabanı bağlantısı veya yordam çağrısı başarısız.</strong> ${escapeHtml(message)}<br>` +
+    `MySQL servisinin açık olduğunu, <code>06_users.sql</code> dosyasının çalıştırıldığını ve <code>KARBON_VERITABANI_PAROLASI</code> ayarının PHP sunucusuna verildiğini kontrol edin.`;
   el.alertBox.classList.remove('hidden');
   el.dbStatus.textContent = 'Bağlantı Hatası';
   el.dbStatus.className = 'badge-pill err';
@@ -268,7 +268,6 @@ async function loadAll() {
   }
 }
 
-// Sekme geçişleri
 document.querySelectorAll('.tab').forEach((btn) => {
   btn.addEventListener('click', () => {
     const target = btn.dataset.tab;
@@ -279,7 +278,6 @@ document.querySelectorAll('.tab').forEach((btn) => {
   });
 });
 
-// Özet tablosunda satıra tıklama
 el.summaryTableBody.addEventListener('click', (e) => {
   const tr = e.target.closest('tr[data-user-id]');
   if (tr) {
@@ -287,7 +285,6 @@ el.summaryTableBody.addEventListener('click', (e) => {
   }
 });
 
-// Aktivite silme
 el.activitiesTableBody.addEventListener('click', async (e) => {
   const btn = e.target.closest('button[data-delete-id]');
   if (!btn) return;
@@ -303,7 +300,6 @@ el.activitiesTableBody.addEventListener('click', async (e) => {
   }
 });
 
-// Formlar
 el.formActivity.addEventListener('submit', async (e) => {
   e.preventDefault();
   const fd = new FormData(el.formActivity);
@@ -365,6 +361,5 @@ el.goalUserSelect.addEventListener('change', syncGoalInput);
 el.detailUserSelect.addEventListener('change', () => loadUserDetails(Number(el.detailUserSelect.value)));
 el.btnRefresh.addEventListener('click', loadAll);
 
-// İlk yükleme
 el.actDate.value = new Date().toISOString().slice(0, 10);
 loadAll();

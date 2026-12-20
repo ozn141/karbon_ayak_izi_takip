@@ -5,11 +5,6 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/config.php';
 
-/**
- * Bu API veri tabanına doğrudan SQL (SELECT/INSERT/UPDATE/DELETE) göndermez.
- * Tüm işlemler yalnızca stored procedure çağrıları (CALL sp_...) üzerinden yürütülür.
- */
-
 function sendJson(array $payload, int $statusCode = 200): void
 {
     http_response_code($statusCode);
@@ -50,25 +45,21 @@ try {
     $pdo = getDbConnection();
 
     switch ($action) {
-        // 1. Parametresiz: Tüm kullanıcıların özet emisyon raporu
         case 'ozet':
             $rows = callProcedureFetchAll($pdo, 'CALL sp_kullanici_ozet_rapor()');
             sendJson(['ok' => true, 'data' => $rows]);
             break;
 
-        // 2. Parametresiz: Kullanıcı listesi
         case 'kullanicilar':
             $rows = callProcedureFetchAll($pdo, 'CALL sp_kullanicilari_listele()');
             sendJson(['ok' => true, 'data' => $rows]);
             break;
 
-        // 3. Parametresiz: Aktivite türleri ve emisyon katsayıları
         case 'turler':
             $rows = callProcedureFetchAll($pdo, 'CALL sp_aktivite_turleri_listele()');
             sendJson(['ok' => true, 'data' => $rows]);
             break;
 
-        // 4. Parametreli listeleme: Seçilen kullanıcının aktiviteleri
         case 'aktiviteler':
             $kullaniciId = isset($_GET['kullanici_id']) ? (int)$_GET['kullanici_id'] : 0;
             if ($kullaniciId <= 0) {
@@ -78,7 +69,6 @@ try {
             sendJson(['ok' => true, 'data' => $rows]);
             break;
 
-        // 5. Parametreli listeleme: Seçilen kullanıcının rozetleri
         case 'rozetler':
             $kullaniciId = isset($_GET['kullanici_id']) ? (int)$_GET['kullanici_id'] : 0;
             if ($kullaniciId <= 0) {
@@ -88,7 +78,6 @@ try {
             sendJson(['ok' => true, 'data' => $rows]);
             break;
 
-        // 6. Parametreli ekleme: Yeni kullanıcı ekle
         case 'kullanici_ekle':
             if ($method !== 'POST') {
                 sendJson(['ok' => false, 'error' => 'POST isteği bekleniyor.'], 405);
@@ -112,7 +101,6 @@ try {
             sendJson(['ok' => true, 'message' => 'Kullanıcı başarıyla eklendi.']);
             break;
 
-        // 7. Parametreli güncelleme: Aylık emisyon hedefi güncelle
         case 'hedef_guncelle':
             if ($method !== 'POST') {
                 sendJson(['ok' => false, 'error' => 'POST isteği bekleniyor.'], 405);
@@ -132,7 +120,6 @@ try {
             sendJson(['ok' => true, 'message' => 'Aylık emisyon hedefi güncellendi.']);
             break;
 
-        // 8. Parametreli ekleme: Yeni aktivite kaydı ekle
         case 'aktivite_ekle':
             if ($method !== 'POST') {
                 sendJson(['ok' => false, 'error' => 'POST isteği bekleniyor.'], 405);
@@ -158,7 +145,6 @@ try {
             sendJson(['ok' => true, 'message' => 'Aktivite kaydı eklendi.']);
             break;
 
-        // 9. Parametreli silme: Aktivite kaydı sil
         case 'aktivite_sil':
             if ($method !== 'POST') {
                 sendJson(['ok' => false, 'error' => 'POST isteği bekleniyor.'], 405);
@@ -178,14 +164,17 @@ try {
             sendJson(['ok' => false, 'error' => 'Bilinmeyen işlem: ' . $action], 404);
     }
 } catch (PDOException $e) {
-    // Trigger'lardan dönen SIGNAL SQLSTATE '45000' mesajlarını okunaklı ilet
     $sqlState = $e->getCode();
-    $message = $e->errorInfo[2] ?? $e->getMessage();
     $status = ($sqlState === '45000' || $sqlState === '23000') ? 400 : 500;
+    $message = $status === 400
+        ? ($e->errorInfo[2] ?? $e->getMessage())
+        : 'Veri tabanı işlemi tamamlanamadı. Bağlantı ayarlarını kontrol edin.';
 
     sendJson([
         'ok'       => false,
         'error'    => $message,
         'sqlstate' => $sqlState,
     ], $status);
+} catch (RuntimeException $e) {
+    sendJson(['ok' => false, 'error' => $e->getMessage()], 500);
 }
