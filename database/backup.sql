@@ -70,6 +70,18 @@ SET @saved_sql_mode       = @@sql_mode ;
 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' ;
 DELIMITER ;;
 CREATE TRIGGER `aktivite_eklendikten_sonra` AFTER INSERT ON `aktivite_kayitlari` FOR EACH ROW BEGIN
+    UPDATE aylik_hedefler
+    SET gerceklesen_kg = (
+        SELECT COALESCE(SUM(hesaplanan_emisyon_kg), 0)
+        FROM aktivite_kayitlari
+        WHERE kullanici_id = NEW.kullanici_id
+          AND YEAR(tarih) = YEAR(NEW.tarih)
+          AND MONTH(tarih) = MONTH(NEW.tarih)
+    )
+    WHERE kullanici_id = NEW.kullanici_id
+      AND yil = YEAR(NEW.tarih)
+      AND ay = MONTH(NEW.tarih);
+
     INSERT INTO kullanici_rozetleri (kullanici_id, rozet_id)
     SELECT NEW.kullanici_id, rozet_id
     FROM rozetler
@@ -111,6 +123,32 @@ CREATE TRIGGER `aktivite_guncellemeden_once` BEFORE UPDATE ON `aktivite_kayitlar
     ELSE
         SET NEW.hesaplanan_emisyon_kg = OLD.hesaplanan_emisyon_kg;
     END IF;
+END;;
+DELIMITER ;
+SET sql_mode              = @saved_sql_mode ;
+SET character_set_client  = @saved_cs_client ;
+SET character_set_results = @saved_cs_results ;
+SET collation_connection  = @saved_col_connection ;
+SET @saved_cs_client      = @@character_set_client ;
+SET @saved_cs_results     = @@character_set_results ;
+SET @saved_col_connection = @@collation_connection ;
+SET character_set_client  = utf8mb4 ;
+SET character_set_results = utf8mb4 ;
+SET collation_connection  = utf8mb4_0900_ai_ci ;
+SET @saved_sql_mode       = @@sql_mode ;
+SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' ;
+DELIMITER ;;
+CREATE TRIGGER `aktivite_guncellendikten_sonra` AFTER UPDATE ON `aktivite_kayitlari` FOR EACH ROW BEGIN
+    UPDATE aylik_hedefler
+    SET gerceklesen_kg = (
+        SELECT COALESCE(SUM(hesaplanan_emisyon_kg), 0)
+        FROM aktivite_kayitlari
+        WHERE kullanici_id = aylik_hedefler.kullanici_id
+          AND YEAR(tarih) = aylik_hedefler.yil
+          AND MONTH(tarih) = aylik_hedefler.ay
+    )
+    WHERE (kullanici_id = OLD.kullanici_id AND yil = YEAR(OLD.tarih) AND ay = MONTH(OLD.tarih))
+       OR (kullanici_id = NEW.kullanici_id AND yil = YEAR(NEW.tarih) AND ay = MONTH(NEW.tarih));
 END;;
 DELIMITER ;
 SET sql_mode              = @saved_sql_mode ;
